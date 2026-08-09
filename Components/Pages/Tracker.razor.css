@@ -1,3 +1,17 @@
+.food-form,
+.search,
+.cal-total,
+.new-food-form,
+.new-food-toggle,
+.bottom {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
 .tracker-card {
     display: flex;
     justify-content: center;
@@ -15,7 +29,8 @@ table {
     max-width: 500px;
 }
 
-th, td {
+th,
+td {
     border: 1px gray solid;
     text-align: center;
     padding: 5px;
@@ -46,15 +61,18 @@ li {
     table {
         display: grid;
         grid-template-columns: 3fr;
-        width: 100%; 
+        width: 100%;
         max-width: none;
     }
 
-    thead, tbody, tr {
+    thead,
+    tbody,
+    tr {
         display: contents;
     }
 
-    th, td {
+    th,
+    td {
         display: block;
         border: 1px gray solid;
         padding: 5px;
@@ -87,7 +105,8 @@ li {
     gap: 10px;
 }
 
-.food-form, .search {
+.food-form,
+.search {
     display: flex;
     flex-direction: column;
     padding: 10px;
@@ -110,7 +129,8 @@ li {
     text-decoration: underline;
 }
 
-.add-button, .search button {
+.add-button,
+.search button {
     border: none;
     border-radius: 5px;
     background-color: #1056d8;
@@ -126,7 +146,8 @@ li {
     background-color: darkred;
 }
 
-.new-food-form, .new-food-toggle {
+.new-food-form,
+.new-food-toggle {
     justify-self: center;
     padding: 10px;
 }

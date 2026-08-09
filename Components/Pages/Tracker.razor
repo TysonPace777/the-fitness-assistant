@@ -14,6 +14,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
 @inject ApplicationDbContext Context
+@inject IJSRuntime JS
 
 <PageTitle>Meal Tracker</PageTitle>
 
@@ -30,6 +31,14 @@
 
 <div class="tracker-card">
     <table>
+        <thead>
+            <tr>
+                <th>Meal</th>
+                <th>Foods</th>
+                <th>Add</th>
+                <th>Calories</th>
+            </tr>
+        </thead>
         <tbody>
             <tr>
                 <th>Breakfast</th>
@@ -134,7 +143,7 @@
 
 @if (showFoodForm)
 {
-    <div class="food-form">
+    <div class="food-form" @ref="foodFormElement">
         <h3>Add Food to @selectedMeal</h3>
 
         <button @onclick="CloseFoodForm">
@@ -236,6 +245,9 @@
     private bool showNewFoodForm = false;
     private Food newFood = new();
 
+    private ElementReference foodFormElement;
+    private bool shouldScrollToForm = false;
+
     private void ToggleNewFoodForm()
     {
         showNewFoodForm = !showNewFoodForm;
@@ -292,6 +304,15 @@
             .ToListAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shouldScrollToForm)
+        {
+            shouldScrollToForm = false;
+            await JS.InvokeVoidAsync("scrollToElement", foodFormElement);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
@@ -345,6 +366,7 @@
     {
         selectedMeal = meal;
         showFoodForm = true;
+        shouldScrollToForm = true;
     }
 
     private void CloseFoodForm()
@@ -395,7 +417,7 @@
         {
             UserId = currentUser.UserId,
             FoodId = selectedFood!.FoodId,
-            LogDate = DateTime.UtcNow,
+            LogDate = selectedDate,
             MealType = selectedMeal!,
             Servings = servings
         };

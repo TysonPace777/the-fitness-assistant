@@ -7,42 +7,44 @@ namespace the_fitness_assistant.Services;
 public class DemoDataSeeder
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<DemoDataSeeder> _logger;
 
-    public DemoDataSeeder(ApplicationDbContext context)
+    public DemoDataSeeder(
+        ApplicationDbContext context,
+        ILogger<DemoDataSeeder> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
 
     public async Task SeedForUserAsync(User user)
     {
-        Console.WriteLine("Checking demo data...");
-
+        _logger.LogInformation("Checking demo data...");
 
         var hasFood =
             await _context.Foods.AnyAsync(f => f.CreatedByUserId == user.UserId);
 
         if (hasFood)
         {
-            Console.WriteLine("Demo data already exists.");
+            _logger.LogInformation("Demo data already exists for user {UserId}.", user.UserId);
             return;
         }
 
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync();
 
-        Console.WriteLine("Creating demo data...");
+        try
+        {
+            _logger.LogInformation("Creating demo data for user {UserId}.", user.UserId);
 
-        // First login demo profile setup
-        // Only runs when demo food data does not already exist
-        user.Height = 64; // inches
-        user.Weight = 165; // pounds
-        user.Age = 35;
+            user.Height = 64;
+            user.Weight = 165;
+            user.Age = 35;
 
-        _context.Users.Update(user);
+            _context.Users.Update(user);
 
-        await _context.SaveChangesAsync();
-
-
-        var foods = new List<Food>
+            var foods = new List<Food>
         {
             new Food
             {
@@ -69,27 +71,20 @@ public class DemoDataSeeder
             }
         };
 
+            _context.Foods.AddRange(foods);
 
-        _context.Foods.AddRange(foods);
+            await _context.SaveChangesAsync();
 
-        await _context.SaveChangesAsync();
+            var calorieGoal = new CalorieGoal
+            {
+                UserId = user.UserId,
+                GoalType = GoalTypes.Lose,
+                DailyCalories = 1800
+            };
 
+            _context.CalorieGoals.Add(calorieGoal);
 
-        var calorieGoal = new CalorieGoal
-        {
-            UserId = user.UserId,
-            GoalType = GoalTypes.Lose,
-            DailyCalories = 1800
-        };
-
-
-        _context.CalorieGoals.Add(calorieGoal);
-
-
-        await _context.SaveChangesAsync();
-
-
-        var logs = new List<FoodLogEntry>
+            var logs = new List<FoodLogEntry>
         {
             new FoodLogEntry
             {
@@ -119,12 +114,24 @@ public class DemoDataSeeder
             }
         };
 
+            _context.FoodLogEntries.AddRange(logs);
 
-        _context.FoodLogEntries.AddRange(logs);
+            await _context.SaveChangesAsync();
 
-        await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
+            _logger.LogInformation("Demo data successfully created for user {UserId}.", user.UserId);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
 
-        Console.WriteLine("Demo data created.");
+            _logger.LogError(
+                ex,
+                "Demo data creation failed for user {UserId}.",
+                user.UserId);
+
+            throw;
+        }
     }
 }

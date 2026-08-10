@@ -1,0 +1,41 @@
+@page "/login-error"
+
+<PageTitle>Login Error</PageTitle>
+
+<div class="container mt-5">
+    <div class="card shadow-sm">
+        <div class="card-body text-center">
+
+            <h2 class="text-danger">
+                Unable to Sign In
+            </h2>
+
+            <p class="lead">
+                We couldn't complete your sign-in request.
+            </p>
+
+            <p>
+                This may have been caused by:
+            </p>
+
+            <ul class="text-start d-inline-block">
+                <li>A temporary connection problem.</li>
+                <li>Your Google sign-in was cancelled.</li>
+                <li>A server or database issue.</li>
+            </ul>
+
+            <p>
+                Please try signing in again.
+            </p>
+
+            <a class="btn btn-primary" href="/login">
+                Try Again
+            </a>
+
+            <p class="text-muted mt-3">
+                If the problem continues, please contact the application administrator.
+            </p>
+
+        </div>
+    </div>
+</div>

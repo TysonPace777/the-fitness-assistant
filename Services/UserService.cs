@@ -8,31 +8,38 @@ namespace the_fitness_assistant.Services;
 public class UserService
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<UserService> _logger;
 
-    public UserService(ApplicationDbContext context)
+
+    public UserService(
+    ApplicationDbContext context,
+    ILogger<UserService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<User> EnsureUserExistsAsync(ClaimsPrincipal principal)
     {
-        Console.WriteLine("EnsureUserExistsAsync STARTED");
+        _logger.LogInformation("EnsureUserExistsAsync started.");
 
         var email = principal.FindFirst(ClaimTypes.Email)?.Value;
 
-        Console.WriteLine($"Email found: {email}");
+        _logger.LogInformation(
+            "Checking authenticated user: {Email}", email);
 
         if (string.IsNullOrEmpty(email))
         {
-            throw new Exception("Authenticated user has no email claim.");
+            throw new InvalidOperationException(
+                "Authenticated user does not contain an email claim.");
         }
 
         var user = await _context.Users
             .FirstOrDefaultAsync(u => u.Email == email);
 
-        Console.WriteLine(
-            $"Existing user found: {user != null}"
-        );
+        _logger.LogInformation(
+            "Existing user found: {UserExists}",
+            user != null);
 
         if (user != null)
         {
@@ -47,11 +54,25 @@ public class UserService
 
         _context.Users.Add(user);
 
-        Console.WriteLine("Saving new user...");
+        _logger.LogInformation(
+            "Saving new user {Email}.",
+            email);
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex,
+                "Failed to create user account for {Email}", email);
 
-        Console.WriteLine("User saved!");
+            throw;
+        }
+
+        _logger.LogInformation(
+            "User {Email} saved successfully.",
+            email);
 
         return user;
     }

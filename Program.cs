@@ -72,6 +72,12 @@ builder.Services
     options.LoginPath = "/login";
     options.LogoutPath = "/logout";
 
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.Redirect("/login");
+        return Task.CompletedTask;
+    };
+
     options.Cookie.Name = "FitnessAssistant.Auth";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.None;
@@ -86,6 +92,14 @@ builder.Services
             builder.Configuration["Authentication:Google:ClientSecret"]!;
 
         options.CallbackPath = "/signin-google";
+
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.Response.Redirect("/login-error");
+            context.HandleResponse();
+
+            return Task.CompletedTask;
+        };
     });
 
 var app = builder.Build();
@@ -108,9 +122,11 @@ app.UseAuthorization();
 
 app.UseAntiforgery();
 
-app.MapGet("/login", (string? returnUrl) =>
+app.MapGet("/login", (
+    string? returnUrl,
+    ILogger<Program> logger) =>
 {
-    Console.WriteLine("LOGIN ENDPOINT HIT");
+    logger.LogInformation("LOGIN ENDPOINT HIT");
 
     return Results.Challenge(
         new AuthenticationProperties
@@ -120,30 +136,46 @@ app.MapGet("/login", (string? returnUrl) =>
         new[] { GoogleDefaults.AuthenticationScheme });
 });
 
-app.MapPost("/logout", async (HttpContext context) =>
+app.MapPost("/logout", async (
+    HttpContext context,
+    ILogger<Program> logger) =>
 {
-    Console.WriteLine("LOGOUT ENDPOINT HIT");
+    logger.LogInformation("LOGOUT ENDPOINT HIT");
+
     await context.SignOutAsync();
+
     return Results.Redirect("/");
 });
 
 app.MapGet("/auth-success", async (
     HttpContext context,
     UserService userService,
-    DemoDataSeeder demoDataSeeder) =>
+    DemoDataSeeder demoDataSeeder,
+    ILogger < Program > logger) =>
 {
-    Console.WriteLine("AUTH-SUCCESS ENDPOINT HIT");
-
-    if (!context.User.Identity?.IsAuthenticated ?? true)
+    try
     {
-        return Results.Redirect("/login");
+        Console.WriteLine("AUTH-SUCCESS ENDPOINT HIT");
+
+        if (!context.User.Identity?.IsAuthenticated ?? true)
+        {
+            return Results.Redirect("/login");
+        }
+
+        var user = await userService.EnsureUserExistsAsync(context.User);
+
+        await demoDataSeeder.SeedForUserAsync(user);
+
+        return Results.Redirect("/");
     }
+    catch (Exception ex)
+    {
+        logger.LogError(
+            ex,
+            "Authentication process failed.");
 
-    var user = await userService.EnsureUserExistsAsync(context.User);
-
-    await demoDataSeeder.SeedForUserAsync(user);
-
-    return Results.Redirect("/");
+        return Results.Redirect("/login-error");
+    }
 });
 
 app.MapGet("/api/status/{userId}", async (
@@ -166,8 +198,5 @@ app.MapRazorComponents<App>()
 //     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 //     DbSeeder.Seed(db);
 // }
-
-Console.WriteLine(builder.Configuration["Authentication:Google:ClientId"]);
-Console.WriteLine(builder.Configuration["Authentication:Google:ClientSecret"]?.Length);
 
 app.Run();

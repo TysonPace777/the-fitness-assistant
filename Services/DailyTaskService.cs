@@ -59,7 +59,8 @@ public class DailyTaskService
             .Include(c => c.DailyTask)
             .Where(c =>
                 c.Date == today &&
-                c.DailyTask.UserId == userId)
+                c.DailyTask.UserId == userId &&
+                c.DailyTask.IsActive)
             .OrderBy(c => c.DailyTask.DisplayOrder)
             .ToListAsync();
     }

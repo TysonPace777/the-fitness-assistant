@@ -91,41 +91,49 @@
                         @(editing ? "Update Task" : "Add New Task")
                     </h3>
 
-                    <div class="mb-3">
-                        <label>
-                            Title
-                        </label>
+                    <EditForm Model="formTask" OnValidSubmit="SaveTask">
 
-                        <InputText class="form-control" @bind-Value="formTask.Title" />
-                    </div>
+                        <DataAnnotationsValidator />
 
+                        <div class="mb-3">
+                            <label>
+                                Title
+                            </label>
 
-                    <div class="mb-3">
-                        <label>
-                            Description
-                        </label>
+                            <InputText class="form-control" @bind-Value="formTask.Title" />
 
-                        <InputTextArea class="form-control" @bind-Value="formTask.Description" />
-                    </div>
+                            <ValidationMessage For="@(() => formTask.Title)" />
+                        </div>
 
+                        <div class="mb-3">
+                            <label>
+                                Description
+                            </label>
 
-                    <div class="mb-3">
-                        <label>
-                            Display Order
-                        </label>
+                            <InputTextArea class="form-control" @bind-Value="formTask.Description" />
 
-                        <InputNumber class="form-control" @bind-Value="formTask.DisplayOrder" />
-                    </div>
+                            <ValidationMessage For="@(() => formTask.Description)" />
+                        </div>
 
+                        <div class="mb-3">
+                            <label>
+                                Display Order
+                            </label>
 
-                    <button class="save-btn" @onclick="SaveTask">
-                        @(editing ? "Update Task" : "Save Task")
-                    </button>
+                            <InputNumber class="form-control" @bind-Value="formTask.DisplayOrder" />
 
+                            <ValidationMessage For="@(() => formTask.DisplayOrder)" />
+                        </div>
 
-                    <button class="cancel-btn" @onclick="CancelForm">
-                        Cancel
-                    </button>
+                        <button type="submit" class="save-btn">
+                            @(editing ? "Update Task" : "Save Task")
+                        </button>
+
+                        <button type="button" class="cancel-btn" @onclick="CancelForm">
+                            Cancel
+                        </button>
+
+                    </EditForm>
 
                 </div>
             }

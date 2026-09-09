@@ -1,12 +1,15 @@
+// EF Core it's a library of tools that make managing and creating databases easier.  The EF core methods are high level instructions for SQL code.
 using Microsoft.EntityFrameworkCore;
 using the_fitness_assistant.Models;
 
 namespace the_fitness_assistant.Data;
 
+// ApplicationDbContext inherits from the EF core library DbContext.  
 public class ApplicationDbContext : DbContext
 {
+    // constructor  sets up the required arguments for my ApplicationDbContext
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-        : base(options)
+        : base(options) // calls the constructor of the base class
     {
     }
 

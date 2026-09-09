@@ -24,6 +24,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         ForwardedHeaders.XForwardedProto;
 });
 
+// ASP.NET Core uses Data Protection keys for things like authentication cookies. We configured persistent key storage so those keys wouldn't change every time our deployed application restarted.
 builder.Services
     .AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo("/app/keys"))
@@ -34,6 +35,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 
+// Database Creation structure
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -100,15 +102,19 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// ASP.NET Core's forwarded-header middleware. Our app is deployed behind Render's proxy infrastructure, so it allows ASP.NET Core to understand information about the original request, such as the original protocol
 app.UseForwardedHeaders();
 
 // app.UseHttpsRedirection();
 
 app.MapStaticAssets();
 
+
+// Runs Googles authentication and authorization 
 app.UseAuthentication();
 app.UseAuthorization();
 
+// This is part of blazors security features. It prevents another website from tricking a user's browser into submitting a request to your application as that user.
 app.UseAntiforgery();
 
 app.MapGet("/login", (string? returnUrl) =>
@@ -149,6 +155,7 @@ app.MapGet("/auth-success", async (
     return Results.Redirect("/");
 });
 
+// This route was created to enable to raspberry pi to access the user's task status for the LED display
 app.MapGet("/api/status/{userId}", async (
     int userId,
     DailyTaskService dailyTaskService) =>
@@ -159,6 +166,7 @@ app.MapGet("/api/status/{userId}", async (
     return Results.Ok(status);
 });
 
+// Blazor boilerplate. The interactive render mode tells the page to actively respond to input changes to the elements and components on the screen. Without it the page is static and loads once.
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
@@ -170,7 +178,7 @@ app.MapRazorComponents<App>()
 //     DbSeeder.Seed(db);
 // }
 
-Console.WriteLine(builder.Configuration["Authentication:Google:ClientId"]);
-Console.WriteLine(builder.Configuration["Authentication:Google:ClientSecret"]?.Length);
+// Console.WriteLine(builder.Configuration["Authentication:Google:ClientId"]);
+// Console.WriteLine(builder.Configuration["Authentication:Google:ClientSecret"]?.Length);
 
 app.Run();
